@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Emberfall Vale — Relight the Sky Lanterns</title>
+<style>
+  html,body{margin:0;height:100%;background:#17251f;overflow:hidden;font-family:Georgia,'Times New Roman',serif}
+  #wrap{position:fixed;inset:0;display:grid;place-items:center;background:radial-gradient(circle at 50% 35%,#2c4a3a,#101b16 72%)}
+  canvas{display:block;width:100vw;height:100vh;image-rendering:auto;cursor:crosshair}
+</style>
+</head>
+<body>
+<div id="wrap"><canvas id="gameCanvas" width="1280" height="720" aria-label="Emberfall Vale open world game"></canvas></div>
+<script type="module" src="./src/gameMain.js"></script>
+</body>
+</html>
