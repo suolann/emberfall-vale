@@ -337,6 +337,62 @@ export function drawLandmark(ctx, x, y, landmark, tick, state) {
       ctx.fillStyle = "rgba(255,216,115,0.9)";
       ctx.beginPath(); ctx.arc(x + Math.cos(a) * r, y - 110 + Math.sin(a * 1.3) * 52, 3.4, 0, Math.PI * 2); ctx.fill();
     }
+  } else if (landmark.kind === "observatory") {
+    // Stone drum tower with a copper dome and a brass telescope.
+    ctx.fillStyle = "#b9c2cc";
+    ctx.beginPath(); ctx.moveTo(x - 52, y + 64); ctx.lineTo(x - 42, y - 56); ctx.lineTo(x + 42, y - 56); ctx.lineTo(x + 52, y + 64); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "#93a5b5";
+    ctx.beginPath(); ctx.moveTo(x, y - 56); ctx.lineTo(x + 42, y - 56); ctx.lineTo(x + 52, y + 64); ctx.lineTo(x, y + 64); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "#6b4a2f"; roundRectPath(ctx, x - 13, y + 20, 26, 44, 11); ctx.fill();
+    ctx.fillStyle = "#ffe9a3"; roundRectPath(ctx, x - 9, y - 34, 18, 22, 5); ctx.fill();
+    const domeGrad = ctx.createLinearGradient(x - 58, y - 130, x + 58, y - 52);
+    domeGrad.addColorStop(0, "#7fb0a5"); domeGrad.addColorStop(1, "#3f7a6e");
+    ctx.fillStyle = domeGrad;
+    ctx.beginPath(); ctx.arc(x, y - 54, 58, Math.PI, Math.PI * 2); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "#2e4a44"; ctx.fillRect(x - 58, y - 60, 116, 10);
+    // Telescope barrel poking through the dome slit, aimed at the stars.
+    ctx.save(); ctx.translate(x + 8, y - 96); ctx.rotate(-0.62 + Math.sin(t * 0.3) * 0.05);
+    ctx.fillStyle = "#c9a86a"; roundRectPath(ctx, -8, -9, 92, 18, 8); ctx.fill();
+    ctx.fillStyle = "#8a6742"; roundRectPath(ctx, 66, -12, 22, 24, 6); ctx.fill();
+    ctx.fillStyle = "#bfe9ec"; ctx.beginPath(); ctx.ellipse(88, 0, 5, 10, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+    for (let i = 0; i < 10; i++) {
+      const sx = x - 90 + (i * 37) % 190, sy = y - 150 - (i * 23) % 60;
+      ctx.fillStyle = "rgba(255,247,200," + (0.5 + Math.sin(t * 2 + i * 1.7) * 0.4) + ")";
+      ctx.beginPath(); ctx.arc(sx, sy, 2.6, 0, Math.PI * 2); ctx.fill();
+    }
+  } else if (landmark.kind === "kiln") {
+    // Emberglass kiln: brick dome, glowing mouth, chimney smoke, glassware.
+    ctx.fillStyle = "#a85a44";
+    ctx.beginPath(); ctx.moveTo(x - 78, y + 62); ctx.quadraticCurveTo(x - 84, y - 66, x, y - 84);
+    ctx.quadraticCurveTo(x + 84, y - 66, x + 78, y + 62); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = "rgba(90,44,30,0.55)"; ctx.lineWidth = 3;
+    for (let i = 0; i < 4; i++) {
+      ctx.beginPath(); ctx.ellipse(x, y + 44 - i * 34, 76 - i * 9, 15, 0, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
+    }
+    ctx.fillStyle = "#8c4a38"; ctx.fillRect(x + 34, y - 138, 24, 66);
+    for (let i = 0; i < 5; i++) {
+      const rise = (t * 26 + i * 24) % 120;
+      ctx.fillStyle = "rgba(240,240,238," + (0.5 - rise / 300) + ")";
+      ctx.beginPath(); ctx.arc(x + 46 + Math.sin(t + i) * 8 + rise * 0.18, y - 146 - rise, 9 + rise * 0.12, 0, Math.PI * 2); ctx.fill();
+    }
+    const fire = 0.75 + Math.sin(t * 5) * 0.2;
+    const fg = ctx.createRadialGradient(x, y + 26, 6, x, y + 26, 78);
+    fg.addColorStop(0, "rgba(255,196,86," + fire + ")"); fg.addColorStop(1, "rgba(255,120,40,0)");
+    ctx.fillStyle = fg; ctx.beginPath(); ctx.arc(x, y + 26, 78, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#3a241c";
+    ctx.beginPath(); ctx.moveTo(x - 34, y + 62); ctx.quadraticCurveTo(x - 36, y - 6, x, y - 14);
+    ctx.quadraticCurveTo(x + 36, y - 6, x + 34, y + 62); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "#ffb84d";
+    ctx.beginPath(); ctx.moveTo(x - 22, y + 62); ctx.quadraticCurveTo(x - 14, y + 8 + Math.sin(t * 6) * 5, x, y - 2);
+    ctx.quadraticCurveTo(x + 14, y + 8 - Math.sin(t * 6) * 5, x + 22, y + 62); ctx.closePath(); ctx.fill();
+    // Finished emberglass lanterns cooling on a bench.
+    ctx.fillStyle = "#8a6742"; ctx.fillRect(x - 118, y + 44, 74, 10);
+    for (let i = 0; i < 4; i++) {
+      ctx.fillStyle = ["#ffd873", "#ef7aa0", "#8fd0d8", "#b8e986"][i];
+      ctx.beginPath(); ctx.ellipse(x - 104 + i * 20, y + 30, 8, 13, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = "rgba(255,255,255,0.8)"; ctx.lineWidth = 1.6; ctx.stroke();
+    }
   }
 }
 

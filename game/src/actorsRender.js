@@ -65,7 +65,7 @@ export function drawLantern(ctx, x, y, tick, lit) {
   void tick;
 }
 
-export function drawVillager(ctx, x, y, npc, tick, isObjective) {
+export function drawVillager(ctx, x, y, npc, tick, isObjective, showLabel) {
   const bob = Math.sin(tick * 0.003 + npc.x) * 2;
   drawShadow(ctx, x, y + 20, 20);
   ctx.fillStyle = npc.coat;
@@ -80,13 +80,15 @@ export function drawVillager(ctx, x, y, npc, tick, isObjective) {
   ctx.fillStyle = "#2b2118";
   ctx.beginPath(); ctx.arc(x - 4.5, y - 36 - bob, 2, 0, Math.PI * 2); ctx.fill();
   ctx.beginPath(); ctx.arc(x + 4.5, y - 36 - bob, 2, 0, Math.PI * 2); ctx.fill();
-  // Name plate so screenshots read as a lived-in town, not empty scenery.
-  ctx.font = "bold 15px Georgia, serif"; ctx.textAlign = "center";
-  const label = npc.name + " · " + npc.role;
-  const w = ctx.measureText(label).width + 18;
-  ctx.fillStyle = "rgba(28,38,32,0.78)";
-  roundRectPath(ctx, x - w / 2, y - 82 - bob, w, 24, 12); ctx.fill();
-  ctx.fillStyle = "#fff7e0"; ctx.fillText(label, x, y - 65 - bob);
+  // Name plate only near the traveller, so crowds never bury the hero.
+  if (showLabel !== false) {
+    ctx.font = "bold 14px Georgia, serif"; ctx.textAlign = "center";
+    const label = npc.name + " · " + npc.role;
+    const w = ctx.measureText(label).width + 16;
+    ctx.fillStyle = "rgba(28,38,32,0.78)";
+    roundRectPath(ctx, x - w / 2, y - 80 - bob, w, 23, 11); ctx.fill();
+    ctx.fillStyle = "#fff7e0"; ctx.fillText(label, x, y - 64 - bob);
+  }
   if (isObjective) {
     const bounce = Math.abs(Math.sin(tick * 0.005)) * 9;
     ctx.fillStyle = "#f6c453";
@@ -167,7 +169,7 @@ export function drawSlime(ctx, x, y, slime, tick) {
   }
 }
 
-export function drawPickup(ctx, x, y, pickup, tick) {
+export function drawPickup(ctx, x, y, pickup, tick, showLabel) {
   const bob = Math.sin(tick * 0.004 + pickup.x * 0.02) * 5;
   if (pickup.kind === "dockLantern") {
     ctx.fillStyle = "#5a4028"; ctx.fillRect(x - 4, y - 58, 8, 62);
@@ -202,6 +204,7 @@ export function drawPickup(ctx, x, y, pickup, tick) {
     ctx.beginPath(); ctx.moveTo(0, -22); ctx.lineTo(7, -2); ctx.lineTo(0, 8); ctx.lineTo(-6, -4); ctx.closePath(); ctx.fill();
   }
   ctx.restore();
+  if (showLabel === false) return;
   const label = pickup.kind === "core" ? "Lantern Core" : pickup.kind === "petal" ? "Moonpetal" : "Ember Shard";
   ctx.font = "bold 13px Georgia, serif"; ctx.textAlign = "center";
   const w = ctx.measureText(label).width + 16;

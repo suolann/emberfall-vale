@@ -6,10 +6,16 @@
 
 Emberfall Vale — Relight the Sky Lanterns. A complete original open world game
 that plays offline in a desktop browser: cross one continuous vale on foot or
-by lantern-cart, follow the golden route through seven districts and six
-linked tasks, meet its villagers, gather 24 ember shards, and ring the Sunken
-Bell to light the sky. Keyboard and mouse; no network request; every sound is
-synthesized in the browser.
+by lantern-cart, follow the golden route through nine districts and six
+linked tasks, meet its villagers, gather 30 ember shards, and ring the Sunken
+Bell to light the sky. Day and night, rain and fog roll over the vale; a quest
+journal (J) tracks every task. Keyboard and mouse; no network request; every
+sound is synthesized in the browser.
+
+Districts: Ember Market, Pinewood Hollow, Windmill Hill, Crystal Lake,
+Lantern Dock, Sunken Bell Temple, Watchtower Ridge, Starfall Observatory
+(a brass telescope tracks falling stars) and Emberglass Cove (glassblowers
+shape lanterns from beach sand).
 
 ## Run it
 
@@ -29,7 +35,7 @@ mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 - WASD / arrows — walk, or steer the lantern-cart
 - Shift — sprint · E — talk, drive or park, light lanterns, mend, ring
 - F or mouse click — swing your lantern at slimes
-- M — full map with the golden route · H — traveller's handbook · R — return to Ember Market
+- M — full map with the golden route · J — quest journal · H — traveller's handbook · R — return to Ember Market
 
 ## Layout
 

@@ -30,6 +30,9 @@ const state = {
   started: false,
   showMap: false,
   showHelp: false,
+  showJournal: false,
+  weather: "clear",
+  weatherUntil: 0,
   questIndex: 0,
   questCount: 0,
   shards: 0,
@@ -133,9 +136,11 @@ function applyShotMode() {
   state.started = true;
   const poses = {
     cover: () => {
-      state.questIndex = 1; state.questCount = 1; state.shards = 7; state.timeOfDay = 0.34;
-      state.player.x = 1500; state.player.y = 1345; state.player.angle = -0.7; state.player.facing = 1;
-      state.cart.x = 1635; state.cart.y = 1365; state.cart.angle = -0.35;
+      state.questIndex = 1; state.questCount = 1; state.shards = 9; state.timeOfDay = 0.34;
+      state.weather = "clear";
+      // Hero and cart in the market square, enlarged so both read clearly.
+      state.player.x = 1515; state.player.y = 1395; state.player.angle = -0.7; state.player.facing = 1;
+      state.cart.x = 1675; state.cart.y = 1425; state.cart.angle = -0.3;
       showBanner("Ember Market — golden route to Pinewood", 99);
       sayDialogue("Mara", "Lantern-Keeper", "Gather three lantern cores in Pinewood Hollow, Wren. The golden route will thread the roads for you.");
       state.dialogue.until = state.tick + 999999;
@@ -147,7 +152,8 @@ function applyShotMode() {
       state.windmillMended = false;
     },
     drive: () => {
-      state.questIndex = 2; state.shards = 13; state.timeOfDay = 0.55; state.driving = true;
+      state.questIndex = 2; state.shards = 15; state.timeOfDay = 0.55; state.driving = true;
+      state.weather = "rain";
       state.cart.x = 2140; state.cart.y = 1310; state.cart.angle = -0.05; state.cart.speed = 260;
       state.player.x = 2140; state.player.y = 1310; state.player.angle = -0.05; state.player.facing = 1;
       for (const p of state.pickups) if (p.id === "shard-bridge") p.taken = true;
@@ -156,10 +162,11 @@ function applyShotMode() {
       state.dialogue.until = state.tick + 999999;
     },
     festival: () => {
-      state.questIndex = 6; state.shards = 21; state.timeOfDay = 0.82; state.festival = true;
+      state.questIndex = 6; state.shards = 26; state.timeOfDay = 0.82; state.festival = true;
+      state.weather = "fog";
       state.windmillMended = true;
-      state.player.x = 2120; state.player.y = 2280; state.player.angle = -Math.PI / 2; state.player.facing = 1;
-      state.cart.x = 1980; state.cart.y = 2340; state.cart.angle = 0.4;
+      state.player.x = 2275; state.player.y = 2370; state.player.angle = -Math.PI / 2; state.player.facing = 1;
+      state.cart.x = 1990; state.cart.y = 2430; state.cart.angle = 0.35;
       showBanner("Festival of Sky Lanterns!", 99);
       sayDialogue("Jun", "Temple Gardener", "You carried every blessing home, Wren. Look — the whole vale is answering.");
       state.dialogue.until = state.tick + 999999;
@@ -179,6 +186,7 @@ window.addEventListener("keydown", (e) => {
   if (!state.started && (key === "enter" || key === " ")) startGame();
   if (key === "m") state.showMap = !state.showMap;
   if (key === "h") state.showHelp = !state.showHelp;
+  if (key === "j") state.showJournal = !state.showJournal;
   if (key === "e") interact();
   if (key === "f" || key === " ") swingLantern();
   if (key === "r" && state.started) { state.player.x = 1500; state.player.y = 1420; showToast("Back at Ember Market. The roads remember you."); }
@@ -306,7 +314,7 @@ function collectPickups() {
     burstParticles(p.x, p.y - 10, p.kind === "petal" ? "#ef7aa0" : "#ffd873", 24);
     if (p.kind === "shard") {
       state.shards += 1;
-      showToast("Ember shard found (" + state.shards + " of 24). Pip is somewhere applauding.");
+      showToast("Ember shard found (" + state.shards + " of 30). Pip is somewhere applauding.");
     } else if (p.kind === "core" && quest.id === "cores") {
       state.questCount += 1;
       showToast("Lantern core gathered (" + state.questCount + " of 3).");
@@ -446,14 +454,16 @@ function drawWorld() {
     if (p.taken && p.kind !== "dockLantern") continue;
     const sx = p.x - cam.x, sy = p.y - cam.y;
     if (sx < -90 || sy < -130 || sx > view.w + 90 || sy > view.h + 90) continue;
-    drawables.push({ y: p.y, draw: () => drawPickup(ctx, sx, sy, p, state.tick) });
+    const nearPlayer = Math.hypot(p.x - state.player.x, p.y - state.player.y) < 300;
+    drawables.push({ y: p.y, draw: () => drawPickup(ctx, sx, sy, p, state.tick, nearPlayer) });
   }
   const quest = currentQuest();
   const objectiveNpc = state.npcs.find((n) => quest.id === "meet-mara" && n.name === "Mara");
   for (const npc of state.npcs) {
     const sx = npc.x - cam.x, sy = npc.y - cam.y;
     if (sx < -160 || sy < -160 || sx > view.w + 160 || sy > view.h + 160) continue;
-    drawables.push({ y: npc.y, draw: () => drawVillager(ctx, sx, sy, npc, state.tick, npc === objectiveNpc) });
+    const npcNear = Math.hypot(npc.x - state.player.x, npc.y - state.player.y) < 340;
+    drawables.push({ y: npc.y, draw: () => drawVillager(ctx, sx, sy, npc, state.tick, npc === objectiveNpc, npcNear) });
   }
   for (const slime of state.slimes) {
     if (slime.hp <= 0) continue;
@@ -461,13 +471,21 @@ function drawWorld() {
     if (sx < -80 || sy < -80 || sx > view.w + 80 || sy > view.h + 80) continue;
     drawables.push({ y: slime.y, draw: () => drawSlime(ctx, sx, sy, slime, state.tick) });
   }
-  drawables.push({ y: state.cart.y + 18, draw: () => drawLanternCart(ctx, state.cart.x - cam.x, state.cart.y - cam.y, state.cart, state.tick, state.driving) });
+  // Hero and cart draw larger than villagers: they must read at thumbnail size.
+  drawables.push({ y: state.cart.y + 18, draw: () => {
+    ctx.save(); ctx.translate(state.cart.x - cam.x, state.cart.y - cam.y); ctx.scale(1.28, 1.28);
+    drawLanternCart(ctx, 0, 0, state.cart, state.tick, state.driving); ctx.restore();
+  } });
   if (!state.driving) {
-    drawables.push({ y: state.player.y + 22, draw: () => drawTraveller(ctx, state.player.x - cam.x, state.player.y - cam.y, state.player, state.tick) });
+    drawables.push({ y: state.player.y + 22, draw: () => {
+      ctx.save(); ctx.translate(state.player.x - cam.x, state.player.y - cam.y); ctx.scale(1.38, 1.38);
+      drawTraveller(ctx, 0, 0, state.player, state.tick); ctx.restore();
+    } });
   } else {
     drawables.push({ y: state.cart.y + 30, draw: () => {
       const seat = { ...state.player, moving: false, swing: 0 };
-      drawTraveller(ctx, state.cart.x - cam.x + 26, state.cart.y - cam.y - 26, seat, state.tick);
+      ctx.save(); ctx.translate(state.cart.x - cam.x + 34, state.cart.y - cam.y - 34); ctx.scale(1.3, 1.3);
+      drawTraveller(ctx, 0, 0, seat, state.tick); ctx.restore();
     } });
   }
   drawables.sort((a, b) => a.y - b.y);
@@ -513,9 +531,10 @@ function drawOffscreenObjectiveArrow(quest) {
   ctx.font = "bold 16px Georgia, serif"; ctx.textAlign = "center";
   const label = quest.title + " · " + dist + "m";
   const w = ctx.measureText(label).width + 22;
+  const labelX = Math.max(w / 2 + 12, Math.min(view.w - w / 2 - 12, x));
   ctx.fillStyle = "rgba(28,38,32,0.85)";
-  roundRectPath(ctx, x - w / 2, y + 26, w, 27, 13); ctx.fill();
-  ctx.fillStyle = "#ffe9a3"; ctx.fillText(label, x, y + 45);
+  roundRectPath(ctx, labelX - w / 2, y + 26, w, 27, 13); ctx.fill();
+  ctx.fillStyle = "#ffe9a3"; ctx.fillText(label, labelX, y + 45);
 }
 
 function drawDaylightAndWeather() {
@@ -543,10 +562,61 @@ function drawDaylightAndWeather() {
   }
   if (state.festival) drawSkyLanterns(ctx, view, state.tick);
   drawBirdsAndPetals(ctx, view, state.tick, state.festival);
+  drawWeather();
+  // Speed streaks while the cart flies down the road.
+  if (state.driving && state.cart.speed > 170) {
+    ctx.strokeStyle = "rgba(255,247,224,0.5)"; ctx.lineWidth = 3; ctx.lineCap = "round";
+    const back = state.cart.angle + Math.PI;
+    for (let i = 0; i < 16; i++) {
+      const lane = (i - 8) * 34 + Math.sin(i * 7.3) * 12;
+      const travel = (state.tick * 0.9 + i * 173) % 520;
+      const cx = view.w / 2 + Math.cos(back) * (travel - 60) + Math.cos(back + Math.PI / 2) * lane;
+      const cy = view.h / 2 + Math.sin(back) * (travel - 60) * 0.62 + Math.sin(back + Math.PI / 2) * lane * 0.62;
+      ctx.beginPath(); ctx.moveTo(cx, cy);
+      ctx.lineTo(cx + Math.cos(back) * 64, cy + Math.sin(back) * 40); ctx.stroke();
+    }
+  }
   // Gentle vignette keeps the eye on the traveller.
   const v = ctx.createRadialGradient(view.w / 2, view.h / 2, view.h * 0.42, view.w / 2, view.h / 2, view.h * 0.95);
   v.addColorStop(0, "rgba(0,0,0,0)"); v.addColorStop(1, "rgba(12,22,18,0.3)");
   ctx.fillStyle = v; ctx.fillRect(0, 0, view.w, view.h);
+}
+
+function drawWeather() {
+  if (state.weather === "rain") {
+    ctx.fillStyle = "rgba(70,96,120,0.10)"; ctx.fillRect(0, 0, view.w, view.h);
+    ctx.strokeStyle = "rgba(200,228,245,0.5)"; ctx.lineWidth = 2; ctx.lineCap = "round";
+    for (let i = 0; i < 150; i++) {
+      const x = (i * 137 + state.tick * 0.24) % (view.w + 80) - 40;
+      const y = (i * 89 + state.tick * 0.85) % (view.h + 60) - 30;
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - 7, y + 26); ctx.stroke();
+    }
+    ctx.strokeStyle = "rgba(220,240,250,0.4)"; ctx.lineWidth = 1.6;
+    for (let i = 0; i < 26; i++) {
+      const x = (i * 211 + 60) % view.w, y = (i * 131 + 90) % view.h;
+      const r = 4 + (state.tick * 0.02 + i * 3) % 13;
+      ctx.beginPath(); ctx.ellipse(x, y, r, r * 0.34, 0, 0, Math.PI * 2); ctx.stroke();
+    }
+  } else if (state.weather === "fog") {
+    for (let i = 0; i < 9; i++) {
+      const y = 70 + i * 78 + Math.sin(state.tick * 0.0004 + i * 1.8) * 16;
+      const drift = Math.sin(state.tick * 0.00022 + i * 2.4) * 130;
+      const g = ctx.createRadialGradient(view.w / 2 + drift, y, 30, view.w / 2 + drift, y, 560);
+      g.addColorStop(0, "rgba(238,242,240,0.19)"); g.addColorStop(1, "rgba(238,242,240,0)");
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.ellipse(view.w / 2 + drift, y, 620, 74, 0, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+}
+
+function cycleWeather() {
+  if (shotMode) return;
+  if (state.tick < state.weatherUntil) return;
+  const roll = Math.random();
+  state.weather = roll < 0.55 ? "clear" : roll < 0.8 ? "rain" : "fog";
+  state.weatherUntil = state.tick + 55000 + Math.random() * 50000;
+  if (state.started) showToast(state.weather === "rain" ? "Rain over the vale — lanterns burn brighter." :
+    state.weather === "fog" ? "Fog rolls in from Crystal Lake." : "The sky clears over Emberfall Vale.");
 }
 
 function wrapText(text, x, y, maxWidth, lineHeight, maxLines) {
@@ -566,28 +636,28 @@ function wrapText(text, x, y, maxWidth, lineHeight, maxLines) {
 
 function drawHud() {
   const quest = currentQuest();
-  // Quest tracker, top-left: the task is always legible in a screenshot.
-  ctx.fillStyle = "rgba(24,36,30,0.82)";
-  roundRectPath(ctx, 18, 18, 430, 128, 18); ctx.fill();
+  // Quest tracker, top-left: compact, so the world owns the frame.
+  ctx.fillStyle = "rgba(24,36,30,0.8)";
+  roundRectPath(ctx, 16, 16, 352, 122, 16); ctx.fill();
   ctx.strokeStyle = "rgba(246,196,83,0.7)"; ctx.lineWidth = 2; ctx.stroke();
   ctx.textAlign = "left";
-  ctx.fillStyle = "#f6c453"; ctx.font = "bold 15px Georgia, serif";
-  ctx.fillText("◆ CURRENT TASK  " + (state.questIndex + 1) + " / " + QUESTS.length, 38, 46);
-  ctx.fillStyle = "#fff7e0"; ctx.font = "bold 25px Georgia, serif";
-  ctx.fillText(quest.title, 38, 78);
-  ctx.font = "17px Georgia, serif"; ctx.fillStyle = "#ffe9a3";
+  ctx.fillStyle = "#f6c453"; ctx.font = "bold 13px Georgia, serif";
+  ctx.fillText("◆ TASK " + (state.questIndex + 1) + "/" + QUESTS.length + " · J journal", 32, 40);
+  ctx.fillStyle = "#fff7e0"; ctx.font = "bold 22px Georgia, serif";
+  ctx.fillText(quest.title, 32, 66);
+  ctx.font = "15px Georgia, serif"; ctx.fillStyle = "#ffe9a3";
   const progress = quest.need ? "  (" + state.questCount + " of " + quest.need + ")" : "";
-  wrapText(quest.objective + progress, 38, 104, 392, 21, 2);
+  wrapText(quest.objective + progress, 32, 88, 322, 19, 2);
   const dist = Math.round(Math.hypot(quest.x - state.player.x, quest.y - state.player.y) / 10);
-  ctx.font = "bold 15px Georgia, serif"; ctx.fillStyle = "#bfe9ec";
-  ctx.fillText("Golden route · " + dist + "m" + (state.driving ? " · driving the lantern-cart" : " · on foot"), 38, 134);
+  ctx.font = "bold 14px Georgia, serif"; ctx.fillStyle = "#bfe9ec";
+  ctx.fillText("Golden route · " + dist + "m" + (state.driving ? " · driving" : " · on foot"), 32, 128);
 
-  // Hearts, stamina and shards under the tracker.
-  ctx.fillStyle = "rgba(24,36,30,0.78)";
-  roundRectPath(ctx, 18, 156, 430, 52, 16); ctx.fill();
+  // Hearts, stamina and shards in one slim strip under the tracker.
+  ctx.fillStyle = "rgba(24,36,30,0.74)";
+  roundRectPath(ctx, 16, 146, 352, 40, 14); ctx.fill();
   ctx.strokeStyle = "rgba(246,196,83,0.45)"; ctx.stroke();
   for (let i = 0; i < 5; i++) {
-    const x = 48 + i * 34, y = 182;
+    const x = 42 + i * 28, y = 166;
     ctx.fillStyle = i < state.hearts ? "#ef5a7a" : "rgba(255,255,255,0.22)";
     ctx.beginPath();
     ctx.moveTo(x, y + 10);
@@ -596,11 +666,11 @@ function drawHud() {
     ctx.fill();
   }
   ctx.fillStyle = "rgba(255,255,255,0.2)";
-  roundRectPath(ctx, 222, 172, 88, 12, 6); ctx.fill();
+  roundRectPath(ctx, 186, 160, 74, 11, 5); ctx.fill();
   ctx.fillStyle = "#7cc47a";
-  roundRectPath(ctx, 222, 172, 88 * state.stamina, 12, 6); ctx.fill();
-  ctx.fillStyle = "#ffe873"; ctx.font = "bold 17px Georgia, serif";
-  ctx.fillText("◆ " + state.shards + "/24 shards", 320, 186);
+  roundRectPath(ctx, 186, 160, 74 * state.stamina, 11, 5); ctx.fill();
+  ctx.fillStyle = "#ffe873"; ctx.font = "bold 15px Georgia, serif";
+  ctx.fillText("◆ " + state.shards + "/30", 270, 172);
 
   drawMinimap(ctx, view, state);
 
@@ -611,7 +681,7 @@ function drawHud() {
   ctx.fillStyle = "#ffe9a3"; ctx.font = "bold 18px Georgia, serif"; ctx.textAlign = "left";
   ctx.fillText("📍 " + state.districtName, 38, view.h - 31);
   ctx.fillStyle = "#fff7e0"; ctx.font = "16px Georgia, serif"; ctx.textAlign = "right";
-  ctx.fillText("WASD walk / drive · Shift sprint · E talk · drive · light · F / click swing lantern · M map · H help",
+  ctx.fillText("WASD walk / drive · Shift sprint · E talk · drive · light · F swing · M map · J journal · H help",
     view.w - 38, view.h - 31);
 
   if (state.banner && state.tick < state.bannerUntil) {
@@ -631,18 +701,18 @@ function drawHud() {
     ctx.fillStyle = "#fff7e0"; ctx.fillText(state.toast, view.w / 2, view.h - 95, w - 32);
   }
   if (state.dialogue && state.tick < state.dialogue.until) {
-    const boxY = view.h - 218;
-    ctx.fillStyle = "rgba(28,38,32,0.92)";
-    roundRectPath(ctx, 190, boxY, view.w - 380, 88, 18); ctx.fill();
+    const boxY = view.h - 208, boxX = 300, boxW = view.w - 600;
+    ctx.fillStyle = "rgba(28,38,32,0.9)";
+    roundRectPath(ctx, boxX, boxY, boxW, 88, 16); ctx.fill();
     ctx.strokeStyle = "#f6c453"; ctx.lineWidth = 2.5; ctx.stroke();
-    ctx.fillStyle = "#f6c453"; ctx.beginPath(); ctx.arc(238, boxY + 44, 27, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = "#5a4028"; ctx.font = "bold 26px Georgia, serif"; ctx.textAlign = "center";
-    ctx.fillText(state.dialogue.name[0], 238, boxY + 53);
+    ctx.fillStyle = "#f6c453"; ctx.beginPath(); ctx.arc(boxX + 42, boxY + 38, 24, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#5a4028"; ctx.font = "bold 23px Georgia, serif"; ctx.textAlign = "center";
+    ctx.fillText(state.dialogue.name[0], boxX + 42, boxY + 46);
     ctx.textAlign = "left";
-    ctx.fillStyle = "#ffe9a3"; ctx.font = "bold 20px Georgia, serif";
-    ctx.fillText(state.dialogue.name + " · " + state.dialogue.role, 282, boxY + 32);
-    ctx.fillStyle = "#fff7e0"; ctx.font = "18px Georgia, serif";
-    wrapText(state.dialogue.line, 282, boxY + 58, view.w - 500, 22, 2);
+    ctx.fillStyle = "#ffe9a3"; ctx.font = "bold 18px Georgia, serif";
+    ctx.fillText(state.dialogue.name + " · " + state.dialogue.role, boxX + 80, boxY + 29);
+    ctx.fillStyle = "#fff7e0"; ctx.font = "16px Georgia, serif";
+    wrapText(state.dialogue.line, boxX + 80, boxY + 52, boxW - 104, 20, 2);
   }
   // Context prompt near whatever E would do.
   if (state.started && !state.showMap) {
@@ -678,7 +748,7 @@ function drawTitleScreen() {
   ctx.strokeStyle = "#f6c453"; ctx.lineWidth = 2.5; ctx.stroke();
   ctx.fillStyle = "#fff7e0"; ctx.font = "20px Georgia, serif";
   const lines = [
-    "Cross a living vale on foot or by lantern-cart: seven districts, one golden route,",
+    "Cross a living vale on foot or by lantern-cart: nine districts, one golden route,",
     "six linked tasks, villagers who remember you, and a bell that lights the sky.",
     "",
     "WASD walk & drive · Shift sprint · E talk, drive and light · F swing lantern · M map",
@@ -726,15 +796,45 @@ function drawHelp() {
   ctx.fillText("Follow the golden route, help each district, then ring the Sunken Bell.", view.w / 2, 580);
 }
 
+function drawJournal() {
+  ctx.fillStyle = "rgba(14,24,20,0.8)";
+  ctx.fillRect(0, 0, view.w, view.h);
+  ctx.fillStyle = "rgba(243,226,194,0.97)";
+  roundRectPath(ctx, 320, 64, 640, 592, 24); ctx.fill();
+  ctx.strokeStyle = "#8a6742"; ctx.lineWidth = 3; ctx.stroke();
+  ctx.textAlign = "center"; ctx.fillStyle = "#4a3826";
+  ctx.font = "bold 34px Georgia, serif";
+  ctx.fillText("Quest Journal", view.w / 2, 118);
+  ctx.font = "italic 17px Georgia, serif"; ctx.fillStyle = "#6a5138";
+  ctx.fillText("Nine districts · ◆ " + state.shards + "/30 ember shards · weather: " + state.weather, view.w / 2, 146);
+  ctx.textAlign = "left";
+  QUESTS.forEach((quest, i) => {
+    const y = 196 + i * 62;
+    const done = i < state.questIndex, current = i === state.questIndex;
+    ctx.fillStyle = current ? "rgba(246,196,83,0.4)" : "rgba(255,255,255,0.35)";
+    roundRectPath(ctx, 356, y - 30, 568, 52, 12); ctx.fill();
+    ctx.font = "bold 21px Georgia, serif";
+    ctx.fillStyle = done ? "#4f7942" : current ? "#8a4a2a" : "#8d8574";
+    ctx.fillText(done ? "✓" : current ? "◆" : "○", 376, y + 3);
+    ctx.fillStyle = done || current ? "#4a3826" : "#8d8574";
+    ctx.fillText(quest.title, 408, y - 2);
+    ctx.font = "15px Georgia, serif"; ctx.fillStyle = "#6a5138";
+    ctx.fillText(quest.objective + "  ·  " + quest.reward, 408, y + 18);
+  });
+  ctx.textAlign = "center"; ctx.font = "italic 17px Georgia, serif"; ctx.fillStyle = "#6a5138";
+  ctx.fillText("Press J to close · the golden route always knows the way", view.w / 2, 632);
+}
+
 let lastFrame = performance.now();
 function frame(now) {
   const dt = Math.min(0.05, (now - lastFrame) / 1000);
   lastFrame = now;
   state.tick = now;
-  if (state.started && !state.showMap && !state.showHelp) {
+  if (state.started && !state.showMap && !state.showHelp && !state.showJournal) {
     updatePlayer(dt);
     updateVillagersAndSlimes(dt);
     collectPickups();
+    cycleWeather();
     if (!shotMode) state.timeOfDay = (state.timeOfDay + dt / 420) % 1;
     refreshQuestAndRoute();
     updateAmbient(dt, state.timeOfDay, state.festival);
@@ -746,6 +846,7 @@ function frame(now) {
     drawWorld();
     if (state.showMap) drawFullMap(ctx, view, state);
     else if (state.showHelp) drawHelp();
+    else if (state.showJournal) drawJournal();
     else drawHud();
   }
   requestAnimationFrame(frame);

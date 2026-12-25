@@ -93,11 +93,40 @@ export function drawValeMap(ctx, box, state, opts) {
   ctx.fillStyle = g; roundRectPath(ctx, box.x, box.y, box.w, box.h, 18); ctx.fill();
   ctx.save();
   roundRectPath(ctx, box.x, box.y, box.w, box.h, 18); ctx.clip();
-  ctx.fillStyle = "#a8c68f"; ctx.fillRect(box.x, box.y, box.w, box.h * 0.42);
-  ctx.fillStyle = "#93b87e"; ctx.fillRect(box.x, box.y + box.h * 0.42, box.w, box.h * 0.58);
+  const landGrad = ctx.createLinearGradient(box.x, box.y, box.x + box.w, box.y + box.h);
+  landGrad.addColorStop(0, "#b5d69a"); landGrad.addColorStop(0.5, "#93c47c"); landGrad.addColorStop(1, "#7cab66");
+  ctx.fillStyle = landGrad; ctx.fillRect(box.x, box.y, box.w, box.h);
+  // Meadow texture: surveyed patches, pine groves and flower fields.
+  for (let i = 0; i < 130; i++) {
+    const wx = (i * 613 + 180) % WORLD.width, wy = (i * 389 + 140) % WORLD.height;
+    ctx.fillStyle = i % 3 === 0 ? "rgba(246,196,83,0.20)" : i % 3 === 1 ? "rgba(255,255,255,0.10)" : "rgba(38,96,52,0.18)";
+    ctx.beginPath(); ctx.ellipse(m.x(wx), m.y(wy), box.w * 0.045, box.h * 0.05, i * 0.4, 0, Math.PI * 2); ctx.fill();
+  }
   for (const d of DISTRICTS) {
-    ctx.fillStyle = d.color + "55";
+    ctx.fillStyle = d.color + "66";
     ctx.beginPath(); ctx.ellipse(m.x(d.x), m.y(d.y), d.radius * m.sx, d.radius * m.sy, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = d.color + "aa"; ctx.lineWidth = Math.max(1.4, box.w * 0.003);
+    ctx.beginPath(); ctx.ellipse(m.x(d.x), m.y(d.y), d.radius * m.sx, d.radius * m.sy, 0, 0, Math.PI * 2); ctx.stroke();
+  }
+  // Pine groves as little tree glyphs, denser in the north-west woods.
+  const groves = [[680, 620, 460], [1100, 500, 380], [400, 1300, 380], [3200, 900, 340], [1200, 2000, 420]];
+  ctx.fillStyle = "rgba(47,107,69,0.85)";
+  for (const [gx, gy, gr] of groves) {
+    for (let i = 0; i < 26; i++) {
+      const a = i * 2.399, d = gr * Math.sqrt((i % 13) / 13);
+      const tx = m.x(gx + Math.cos(a) * d), ty = m.y(gy + Math.sin(a) * d * 0.78);
+      const s = Math.max(4, box.w * 0.009);
+      ctx.beginPath(); ctx.moveTo(tx - s * 0.6, ty + s * 0.5); ctx.lineTo(tx, ty - s); ctx.lineTo(tx + s * 0.6, ty + s * 0.5); ctx.closePath(); ctx.fill();
+    }
+  }
+  // Snow-capped peaks along the vale rim.
+  const peaks = [[180, 180], [520, 120], [1250, 150], [2350, 170], [3300, 240], [3450, 2100], [240, 2420]];
+  for (const [wx, wy] of peaks) {
+    const px = m.x(wx), py = m.y(wy), s = Math.max(11, box.w * 0.028);
+    ctx.fillStyle = "#6d8578";
+    ctx.beginPath(); ctx.moveTo(px - s, py + s * 0.6); ctx.lineTo(px, py - s * 0.8); ctx.lineTo(px + s, py + s * 0.6); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "#f4f7f2";
+    ctx.beginPath(); ctx.moveTo(px - s * 0.3, py - s * 0.38); ctx.lineTo(px, py - s * 0.8); ctx.lineTo(px + s * 0.3, py - s * 0.36); ctx.closePath(); ctx.fill();
   }
   // River and lake.
   ctx.strokeStyle = "#67b3c4"; ctx.lineWidth = Math.max(3, box.w * 0.012); ctx.lineCap = "round"; ctx.lineJoin = "round";
@@ -107,6 +136,15 @@ export function drawValeMap(ctx, box, state, opts) {
   ctx.fillStyle = "#8fd0d8";
   ctx.beginPath(); ctx.ellipse(m.x(3050), m.y(1560), 430 * m.sx, 300 * m.sy, -0.18, 0, Math.PI * 2); ctx.fill();
   ctx.beginPath(); ctx.ellipse(m.x(430), m.y(2260), 560 * m.sx, 360 * m.sy, 0.24, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = "rgba(255,255,255,0.65)"; ctx.lineWidth = Math.max(1.4, box.w * 0.003);
+  for (const [lx, ly, lr] of [[3050, 1560, 300], [430, 2260, 380]]) {
+    for (let i = 0; i < 4; i++) {
+      const wy = m.y(ly - lr * 0.45 + i * lr * 0.3);
+      ctx.beginPath(); ctx.moveTo(m.x(lx - lr * 0.75), wy);
+      ctx.quadraticCurveTo(m.x(lx - lr * 0.3), wy - box.h * 0.018, m.x(lx), wy);
+      ctx.quadraticCurveTo(m.x(lx + lr * 0.35), wy + box.h * 0.018, m.x(lx + lr * 0.75), wy); ctx.stroke();
+    }
+  }
   // Roads.
   for (const road of ROADS) {
     ctx.strokeStyle = "#c9a86a"; ctx.lineWidth = Math.max(2.4, box.w * 0.008);
@@ -122,28 +160,39 @@ export function drawValeMap(ctx, box, state, opts) {
     state.route.forEach(([wx, wy], i) => { if (i === 0) ctx.moveTo(m.x(wx), m.y(wy)); else ctx.lineTo(m.x(wx), m.y(wy)); });
     ctx.stroke(); ctx.setLineDash([]);
   }
-  // Landmark pins.
+  // Landmark icons: tiny houses, towers and domes instead of plain pins.
   for (const lm of LANDMARKS) {
-    ctx.fillStyle = "#5a4028";
-    ctx.beginPath(); ctx.arc(m.x(lm.x), m.y(lm.y), Math.max(3, box.w * 0.008), 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = "#ffd873";
-    ctx.beginPath(); ctx.arc(m.x(lm.x), m.y(lm.y), Math.max(1.8, box.w * 0.0045), 0, Math.PI * 2); ctx.fill();
+    const lx = m.x(lm.x), ly = m.y(lm.y), s = Math.max(6, box.w * 0.013);
+    ctx.fillStyle = "#fff7e0"; ctx.strokeStyle = "#5a4028"; ctx.lineWidth = Math.max(1.2, box.w * 0.002);
+    ctx.beginPath(); ctx.arc(lx, ly, s, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#b5533c";
+    ctx.beginPath(); ctx.moveTo(lx - s * 0.62, ly + s * 0.1); ctx.lineTo(lx, ly - s * 0.68); ctx.lineTo(lx + s * 0.62, ly + s * 0.1); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "#6b4a2f"; ctx.fillRect(lx - s * 0.3, ly + s * 0.1, s * 0.6, s * 0.52);
   }
   if (opts.labels) {
+    // Hand-placed label offsets keep names clear of stars, arrows and roads.
+    const offsets = {
+      market: [0, -0.085], pinewood: [-0.015, 0.06], windmill: [-0.02, -0.095],
+      lake: [0, 0.045], harbor: [0.03, -0.03], temple: [0, 0.05],
+      belltower: [0.01, -0.055], observatory: [0, -0.08], cove: [-0.035, -0.085],
+    };
     ctx.textAlign = "center";
     for (const d of DISTRICTS) {
-      ctx.font = "bold " + Math.round(box.w * 0.026) + "px Georgia, serif";
-      ctx.fillStyle = "rgba(255,247,224,0.9)";
+      const [ox, oy] = offsets[d.id] || [0, 0];
+      const lx = m.x(d.x) + ox * box.w, ly = m.y(d.y) + oy * box.h;
+      ctx.font = "bold " + Math.round(box.w * 0.022) + "px Georgia, serif";
       const label = d.name.toUpperCase();
       const w = ctx.measureText(label).width + 16;
-      roundRectPath(ctx, m.x(d.x) - w / 2, m.y(d.y) - box.h * 0.045, w, box.h * 0.055, 9); ctx.fill();
-      ctx.fillStyle = "#4a3826"; ctx.fillText(label, m.x(d.x), m.y(d.y) - box.h * 0.008);
+      ctx.fillStyle = "rgba(255,247,224,0.92)";
+      roundRectPath(ctx, lx - w / 2, ly - box.h * 0.04, w, box.h * 0.05, 9); ctx.fill();
+      ctx.strokeStyle = "rgba(138,103,66,0.6)"; ctx.lineWidth = 1.4; ctx.stroke();
+      ctx.fillStyle = "#4a3826"; ctx.fillText(label, lx, ly - box.h * 0.006);
     }
   }
   // Objective star.
   const q = state.quest;
   if (q) {
-    const ox = m.x(q.x), oy = m.y(q.y), r = Math.max(9, box.w * 0.026);
+    const ox = m.x(q.x), oy = m.y(q.y) + box.h * 0.045, r = Math.max(9, box.w * 0.024);
     ctx.fillStyle = "#f6c453"; ctx.strokeStyle = "#8a5f1f"; ctx.lineWidth = 2;
     ctx.beginPath();
     for (let i = 0; i < 10; i++) {
@@ -173,7 +222,7 @@ export function drawMinimap(ctx, view, state) {
   ctx.strokeStyle = "rgba(246,196,83,0.65)"; ctx.lineWidth = 2; ctx.stroke();
   drawValeMap(ctx, box, state, { labels: false });
   ctx.fillStyle = "#ffe9a3"; ctx.font = "bold 15px Georgia, serif"; ctx.textAlign = "left";
-  ctx.fillText("EMBERFALL VALE MAP", box.x + 2, box.y + box.h + 24);
+  ctx.fillText("VALE MAP", box.x + 2, box.y + box.h + 24);
   ctx.fillStyle = "#fff7e0"; ctx.font = "14px Georgia, serif"; ctx.textAlign = "right";
   ctx.fillText("M — full map", box.x + box.w - 2, box.y + box.h + 24);
   // Compass rose.

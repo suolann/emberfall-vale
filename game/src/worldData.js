@@ -19,6 +19,8 @@ export const DISTRICTS = [
   { id: "harbor", name: "Lantern Dock", x: 640, y: 2080, radius: 430, color: "#f0b27a", blurb: "Boats waiting for the festival tide" },
   { id: "temple", name: "Sunken Bell Temple", x: 2120, y: 2180, radius: 430, color: "#d9b8e6", blurb: "Ring the bell and the sky answers" },
   { id: "belltower", name: "Watchtower Ridge", x: 1960, y: 720, radius: 360, color: "#c9d6a3", blurb: "See every roof in the vale" },
+  { id: "observatory", name: "Starfall Observatory", x: 1180, y: 330, radius: 330, color: "#a9b8e8", blurb: "A brass telescope tracks falling stars" },
+  { id: "cove", name: "Emberglass Cove", x: 3220, y: 2320, radius: 340, color: "#f2a488", blurb: "Glassblowers shape lanterns from beach sand" },
 ];
 
 export const LANDMARKS = [
@@ -30,6 +32,8 @@ export const LANDMARKS = [
   { id: "market-arch", name: "Festival Arch", x: 1500, y: 1120, kind: "arch" },
   { id: "elder-pine", name: "Elder Pine", x: 680, y: 560, kind: "elderPine" },
   { id: "stone-bridge", name: "Stone Bridge", x: 2320, y: 1320, kind: "bridgeSign" },
+  { id: "observatory", name: "Starfall Observatory", x: 1180, y: 300, kind: "observatory" },
+  { id: "glass-kiln", name: "Emberglass Kiln", x: 3220, y: 2280, kind: "kiln" },
 ];
 
 // Road graph: each road is a polyline; junctions are shared so the route ribbon
@@ -44,6 +48,8 @@ export const ROADS = [
   [[640, 2080], [1250, 2260], [2120, 2180]],
   [[1960, 720], [2320, 1320]],
   [[2880, 590], [2980, 1520]],
+  [[680, 620], [940, 470], [1180, 330], [1600, 430], [1960, 720]],
+  [[2980, 1520], [3160, 1900], [3220, 2320], [2720, 2400], [2120, 2180]],
 ];
 
 export const RIVER = [
@@ -73,10 +79,12 @@ export const NPCS = [
   { name: "Old Fen", role: "Miller", x: 2810, y: 660, home: [2810, 660], coat: "#7a6a3f", line: "Sails stopped at dawn. A cart, a climb and a brave pair of hands — that is all she needs." },
   { name: "Sister Lume", role: "Lake Shrine", x: 2760, y: 1490, home: [2760, 1490], coat: "#5f8dd3", line: "Moonpetals only open for travellers who arrived by road, not by wishing." },
   { name: "Captain Rho", role: "Lantern Dock", x: 700, y: 2020, home: [700, 2020], coat: "#3f7a6a", line: "Four lanterns lit and the tide will carry our wishes out past the lighthouse." },
-  { name: "Pip", role: "Market Runner", x: 1580, y: 1400, home: [1580, 1400], coat: "#e0a458", line: "I hid ember shards all over the vale. Twenty-four! Bet you cannot find them all." },
+  { name: "Pip", role: "Market Runner", x: 1580, y: 1400, home: [1580, 1400], coat: "#e0a458", line: "I hid ember shards all over the vale. Thirty! Bet you cannot find them all." },
   { name: "Bram", role: "Bridge Warden", x: 2320, y: 1260, home: [2320, 1260], coat: "#6a5acd", line: "Stone Bridge holds. Mind the slimes past the river — swing your lantern, they hate the light." },
   { name: "Tova", role: "Pinewood Forager", x: 760, y: 700, home: [760, 700], coat: "#4f7942", line: "Lantern cores glow amber under the pines. Follow the fireflies." },
   { name: "Jun", role: "Temple Gardener", x: 2040, y: 2220, home: [2040, 2220], coat: "#b565a7", line: "The bell is sunken, not lost. It rings for a vale that helped itself first." },
+  { name: "Noor", role: "Star Astronomer", x: 1100, y: 400, home: [1100, 400], coat: "#46548c", line: "Three stars fell over Pinewood last night. The telescope never lies, Wren." },
+  { name: "Sable", role: "Glassblower", x: 3140, y: 2380, home: [3140, 2380], coat: "#c46a3a", line: "Emberglass holds light the way the lake holds the moon. Mind the kiln, it bites." },
 ];
 
 const HOUSE_SPOTS = [
@@ -87,6 +95,7 @@ const HOUSE_SPOTS = [
   [780, 520], [560, 760],
   [3120, 1360], [3180, 1680],
   [1880, 820], [2060, 620],
+  [1020, 420], [1340, 430], [3080, 2180], [3340, 2420],
 ];
 const ROOFS = ["#b5533c", "#8c5a3b", "#5f7a8a", "#7a4f6d", "#a67c3f", "#4f7942"];
 
