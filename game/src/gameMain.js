@@ -58,6 +58,7 @@ const state = {
     { x: 3080, y: 980, hp: 3, phase: 4 },
   ],
   particles: [],
+  floaters: [],
   route: [],
   quest: QUESTS[0],
   keys: {},
@@ -87,6 +88,12 @@ function sayDialogue(name, role, line) {
   if (!shotMode) playDialogueBlip();
 }
 
+// Floating feedback text: the world answers back where the player acts,
+// so a pickup or a finished task reads at a glance, not only in the HUD.
+function addFloater(x, y, text, color) {
+  state.floaters.push({ x, y, text, color: color || "#ffe873", age: 0, life: 2.6 });
+}
+
 function burstParticles(x, y, color, count) {
   for (let i = 0; i < count; i++) {
     const a = Math.random() * Math.PI * 2, sp = 40 + Math.random() * 150;
@@ -99,6 +106,7 @@ function completeQuest() {
   const done = currentQuest();
   playQuestComplete();
   burstParticles(state.player.x, state.player.y - 30, "#f6c453", 42);
+  addFloater(state.player.x, state.player.y - 96, "✓ Task complete — " + done.title, "#ffe873");
   state.questIndex = Math.min(state.questIndex + 1, QUESTS.length - 1);
   state.questCount = 0;
   const next = currentQuest();
@@ -136,14 +144,16 @@ function applyShotMode() {
   state.started = true;
   const poses = {
     cover: () => {
-      state.questIndex = 1; state.questCount = 1; state.shards = 9; state.timeOfDay = 0.34;
+      state.questIndex = 1; state.questCount = 2; state.shards = 10; state.timeOfDay = 0.34;
       state.weather = "clear";
       // Hero and cart in the market square, enlarged so both read clearly.
+      // The pose catches the second lantern core being gathered: feedback
+      // text and sparks in the world, no banner or dialogue repeating the
+      // tracker — the frame belongs to the vale and the act.
       state.player.x = 1515; state.player.y = 1395; state.player.angle = -0.7; state.player.facing = 1;
       state.cart.x = 1675; state.cart.y = 1425; state.cart.angle = -0.3;
-      showBanner("Ember Market — golden route to Pinewood", 99);
-      sayDialogue("Mara", "Lantern-Keeper", "Gather three lantern cores in Pinewood Hollow, Wren. The golden route will thread the roads for you.");
-      state.dialogue.until = state.tick + 999999;
+      burstParticles(state.player.x + 26, state.player.y - 34, "#ffd873", 30);
+      addFloater(state.player.x + 10, state.player.y - 118, "◆ Lantern Core gathered · 2 of 3", "#ffe873");
     },
     map: () => {
       state.questIndex = 2; state.shards = 11; state.timeOfDay = 0.42; state.showMap = true;
@@ -158,8 +168,7 @@ function applyShotMode() {
       state.player.x = 2140; state.player.y = 1310; state.player.angle = -0.05; state.player.facing = 1;
       for (const p of state.pickups) if (p.id === "shard-bridge") p.taken = true;
       showBanner("Stone Bridge — driving to Windmill Hill", 99);
-      sayDialogue("Bram", "Bridge Warden", "Mind the slimes past the river — swing your lantern, they hate the light.");
-      state.dialogue.until = state.tick + 999999;
+      addFloater(state.cart.x, state.cart.y - 104, "+1 ◆ Ember Shard · 15/30", "#ffd873");
     },
     festival: () => {
       state.questIndex = 6; state.shards = 26; state.timeOfDay = 0.82; state.festival = true;
@@ -168,8 +177,7 @@ function applyShotMode() {
       state.player.x = 2275; state.player.y = 2370; state.player.angle = -Math.PI / 2; state.player.facing = 1;
       state.cart.x = 1990; state.cart.y = 2430; state.cart.angle = 0.35;
       showBanner("Festival of Sky Lanterns!", 99);
-      sayDialogue("Jun", "Temple Gardener", "You carried every blessing home, Wren. Look — the whole vale is answering.");
-      state.dialogue.until = state.tick + 999999;
+      addFloater(state.player.x, state.player.y - 118, "✓ Task complete — Ring the Sunken Bell", "#ffe873");
     },
   };
   (poses[shotMode] || poses.cover)();
@@ -314,13 +322,16 @@ function collectPickups() {
     burstParticles(p.x, p.y - 10, p.kind === "petal" ? "#ef7aa0" : "#ffd873", 24);
     if (p.kind === "shard") {
       state.shards += 1;
+      addFloater(p.x, p.y - 58, "+1 ◆ Ember Shard · " + state.shards + "/30", "#ffd873");
       showToast("Ember shard found (" + state.shards + " of 30). Pip is somewhere applauding.");
     } else if (p.kind === "core" && quest.id === "cores") {
       state.questCount += 1;
+      addFloater(p.x, p.y - 58, "◆ Lantern Core gathered · " + state.questCount + " of 3", "#ffe873");
       showToast("Lantern core gathered (" + state.questCount + " of 3).");
       if (state.questCount >= 3) completeQuest();
     } else if (p.kind === "petal" && quest.id === "petals") {
       state.questCount += 1;
+      addFloater(p.x, p.y - 58, "✿ Moonpetal gathered · " + state.questCount + " of 3", "#ffb3c8");
       showToast("Moonpetal gathered (" + state.questCount + " of 3).");
       if (state.questCount >= 3) completeQuest();
     } else {
@@ -410,10 +421,13 @@ function updateVillagersAndSlimes(dt) {
 }
 
 function updateParticles(dt) {
+  if (shotMode) return; // posed scenes hold their feedback moment still
   for (const p of state.particles) {
     p.age += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 130 * dt;
   }
   state.particles = state.particles.filter((p) => p.age < p.life);
+  for (const f of state.floaters) { f.age += dt; f.y -= 34 * dt; }
+  state.floaters = state.floaters.filter((f) => f.age < f.life);
 }
 
 function updateCamera(snap) {
@@ -512,6 +526,21 @@ function drawWorld() {
     ctx.globalAlpha = Math.max(0, 1 - p.age / p.life);
     ctx.fillStyle = p.color;
     ctx.beginPath(); ctx.arc(p.x - cam.x, p.y - cam.y, p.size, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+
+  // Floating feedback, drawn last in world space so it sits above the action.
+  ctx.textAlign = "center"; ctx.font = "bold 21px Georgia, serif";
+  for (const f of state.floaters) {
+    const a = Math.max(0, Math.min(1, (f.life - f.age) / 0.7));
+    const fx = f.x - cam.x, fy = f.y - cam.y;
+    ctx.globalAlpha = a;
+    const w = ctx.measureText(f.text).width + 30;
+    ctx.fillStyle = "rgba(40,30,14,0.82)";
+    roundRectPath(ctx, fx - w / 2, fy - 25, w, 36, 16); ctx.fill();
+    ctx.strokeStyle = "rgba(246,196,83,0.85)"; ctx.lineWidth = 1.6; ctx.stroke();
+    ctx.fillStyle = f.color;
+    ctx.fillText(f.text, fx, fy);
   }
   ctx.globalAlpha = 1;
 
@@ -637,27 +666,27 @@ function wrapText(text, x, y, maxWidth, lineHeight, maxLines) {
 function drawHud() {
   const quest = currentQuest();
   // Quest tracker, top-left: compact, so the world owns the frame.
-  ctx.fillStyle = "rgba(24,36,30,0.8)";
-  roundRectPath(ctx, 16, 16, 352, 122, 16); ctx.fill();
+  ctx.fillStyle = "rgba(24,36,30,0.78)";
+  roundRectPath(ctx, 16, 16, 330, 104, 16); ctx.fill();
   ctx.strokeStyle = "rgba(246,196,83,0.7)"; ctx.lineWidth = 2; ctx.stroke();
   ctx.textAlign = "left";
-  ctx.fillStyle = "#f6c453"; ctx.font = "bold 13px Georgia, serif";
-  ctx.fillText("◆ TASK " + (state.questIndex + 1) + "/" + QUESTS.length + " · J journal", 32, 40);
-  ctx.fillStyle = "#fff7e0"; ctx.font = "bold 22px Georgia, serif";
-  ctx.fillText(quest.title, 32, 66);
-  ctx.font = "15px Georgia, serif"; ctx.fillStyle = "#ffe9a3";
+  ctx.fillStyle = "#f6c453"; ctx.font = "bold 12px Georgia, serif";
+  ctx.fillText("◆ TASK " + (state.questIndex + 1) + "/" + QUESTS.length, 30, 38);
+  ctx.fillStyle = "#fff7e0"; ctx.font = "bold 21px Georgia, serif";
+  ctx.fillText(quest.title, 30, 63);
+  ctx.font = "14px Georgia, serif"; ctx.fillStyle = "#ffe9a3";
   const progress = quest.need ? "  (" + state.questCount + " of " + quest.need + ")" : "";
-  wrapText(quest.objective + progress, 32, 88, 322, 19, 2);
+  wrapText(quest.objective + progress, 30, 84, 304, 18, 1);
   const dist = Math.round(Math.hypot(quest.x - state.player.x, quest.y - state.player.y) / 10);
-  ctx.font = "bold 14px Georgia, serif"; ctx.fillStyle = "#bfe9ec";
-  ctx.fillText("Golden route · " + dist + "m" + (state.driving ? " · driving" : " · on foot"), 32, 128);
+  ctx.font = "bold 13px Georgia, serif"; ctx.fillStyle = "#bfe9ec";
+  ctx.fillText("Golden route · " + dist + "m" + (state.driving ? " · driving" : " · on foot"), 30, 108);
 
   // Hearts, stamina and shards in one slim strip under the tracker.
-  ctx.fillStyle = "rgba(24,36,30,0.74)";
-  roundRectPath(ctx, 16, 146, 352, 40, 14); ctx.fill();
+  ctx.fillStyle = "rgba(24,36,30,0.7)";
+  roundRectPath(ctx, 16, 126, 330, 34, 13); ctx.fill();
   ctx.strokeStyle = "rgba(246,196,83,0.45)"; ctx.stroke();
   for (let i = 0; i < 5; i++) {
-    const x = 42 + i * 28, y = 166;
+    const x = 40 + i * 26, y = 143;
     ctx.fillStyle = i < state.hearts ? "#ef5a7a" : "rgba(255,255,255,0.22)";
     ctx.beginPath();
     ctx.moveTo(x, y + 10);
@@ -666,44 +695,46 @@ function drawHud() {
     ctx.fill();
   }
   ctx.fillStyle = "rgba(255,255,255,0.2)";
-  roundRectPath(ctx, 186, 160, 74, 11, 5); ctx.fill();
+  roundRectPath(ctx, 182, 138, 70, 10, 5); ctx.fill();
   ctx.fillStyle = "#7cc47a";
-  roundRectPath(ctx, 186, 160, 74 * state.stamina, 11, 5); ctx.fill();
-  ctx.fillStyle = "#ffe873"; ctx.font = "bold 15px Georgia, serif";
-  ctx.fillText("◆ " + state.shards + "/30", 270, 172);
+  roundRectPath(ctx, 182, 138, 70 * state.stamina, 10, 5); ctx.fill();
+  ctx.fillStyle = "#ffe873"; ctx.font = "bold 14px Georgia, serif";
+  ctx.fillText("◆ " + state.shards + "/30", 262, 149);
 
   drawMinimap(ctx, view, state);
 
-  // Location and controls, bottom bar.
-  ctx.fillStyle = "rgba(24,36,30,0.8)";
-  roundRectPath(ctx, 18, view.h - 58, view.w - 36, 42, 15); ctx.fill();
-  ctx.strokeStyle = "rgba(246,196,83,0.45)"; ctx.stroke();
-  ctx.fillStyle = "#ffe9a3"; ctx.font = "bold 18px Georgia, serif"; ctx.textAlign = "left";
-  ctx.fillText("📍 " + state.districtName, 38, view.h - 31);
-  ctx.fillStyle = "#fff7e0"; ctx.font = "16px Georgia, serif"; ctx.textAlign = "right";
-  ctx.fillText("WASD walk / drive · Shift sprint · E talk · drive · light · F swing · M map · J journal · H help",
-    view.w - 38, view.h - 31);
+  // Location only, bottom-left; controls live on the help screen (H), so the
+  // world — not a manual — fills the frame during play.
+  ctx.font = "bold 16px Georgia, serif";
+  const locW = ctx.measureText("📍 " + state.districtName).width + 34;
+  ctx.fillStyle = "rgba(24,36,30,0.72)";
+  roundRectPath(ctx, 18, view.h - 50, locW, 34, 13); ctx.fill();
+  ctx.strokeStyle = "rgba(246,196,83,0.4)"; ctx.stroke();
+  ctx.fillStyle = "#ffe9a3"; ctx.textAlign = "left";
+  ctx.fillText("📍 " + state.districtName, 34, view.h - 28);
+  ctx.fillStyle = "rgba(255,247,224,0.75)"; ctx.font = "13px Georgia, serif"; ctx.textAlign = "right";
+  ctx.fillText("WASD · E · M map · H help", view.w - 26, view.h - 28);
 
   if (state.banner && state.tick < state.bannerUntil) {
-    ctx.font = "bold 24px Georgia, serif"; ctx.textAlign = "center";
-    const w = Math.min(500, ctx.measureText(state.banner).width + 52);
-    ctx.fillStyle = "rgba(24,36,30,0.86)";
-    roundRectPath(ctx, view.w / 2 - w / 2, 18, w, 50, 18); ctx.fill();
-    ctx.strokeStyle = "#f6c453"; ctx.lineWidth = 2.5; ctx.stroke();
+    ctx.font = "bold 19px Georgia, serif"; ctx.textAlign = "center";
+    const w = Math.min(460, ctx.measureText(state.banner).width + 44);
+    ctx.fillStyle = "rgba(24,36,30,0.82)";
+    roundRectPath(ctx, view.w / 2 - w / 2, 16, w, 40, 16); ctx.fill();
+    ctx.strokeStyle = "rgba(246,196,83,0.8)"; ctx.lineWidth = 2; ctx.stroke();
     ctx.fillStyle = "#ffe9a3";
-    ctx.fillText(state.banner, view.w / 2, 51, w - 36);
+    ctx.fillText(state.banner, view.w / 2, 42, w - 32);
   }
   if (state.toast && state.tick < state.toastUntil) {
     ctx.font = "bold 18px Georgia, serif"; ctx.textAlign = "center";
     const w = Math.min(view.w - 220, ctx.measureText(state.toast).width + 48);
     ctx.fillStyle = "rgba(58,42,24,0.9)";
-    roundRectPath(ctx, view.w / 2 - w / 2, view.h - 122, w, 42, 15); ctx.fill();
-    ctx.fillStyle = "#fff7e0"; ctx.fillText(state.toast, view.w / 2, view.h - 95, w - 32);
+    roundRectPath(ctx, view.w / 2 - w / 2, view.h - 198, w, 40, 15); ctx.fill();
+    ctx.fillStyle = "#fff7e0"; ctx.fillText(state.toast, view.w / 2, view.h - 172, w - 32);
   }
   if (state.dialogue && state.tick < state.dialogue.until) {
-    const boxY = view.h - 208, boxX = 300, boxW = view.w - 600;
-    ctx.fillStyle = "rgba(28,38,32,0.9)";
-    roundRectPath(ctx, boxX, boxY, boxW, 88, 16); ctx.fill();
+    const boxY = view.h - 150, boxX = 340, boxW = view.w - 680;
+    ctx.fillStyle = "rgba(28,38,32,0.88)";
+    roundRectPath(ctx, boxX, boxY, boxW, 78, 16); ctx.fill();
     ctx.strokeStyle = "#f6c453"; ctx.lineWidth = 2.5; ctx.stroke();
     ctx.fillStyle = "#f6c453"; ctx.beginPath(); ctx.arc(boxX + 42, boxY + 38, 24, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = "#5a4028"; ctx.font = "bold 23px Georgia, serif"; ctx.textAlign = "center";

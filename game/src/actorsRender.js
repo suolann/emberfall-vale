@@ -83,7 +83,7 @@ export function drawVillager(ctx, x, y, npc, tick, isObjective, showLabel) {
   // Name plate only near the traveller, so crowds never bury the hero.
   if (showLabel !== false) {
     ctx.font = "bold 14px Georgia, serif"; ctx.textAlign = "center";
-    const label = npc.name + " · " + npc.role;
+    const label = npc.name;
     const w = ctx.measureText(label).width + 16;
     ctx.fillStyle = "rgba(28,38,32,0.78)";
     roundRectPath(ctx, x - w / 2, y - 80 - bob, w, 23, 11); ctx.fill();
@@ -139,7 +139,7 @@ export function drawLanternCart(ctx, x, y, cart, tick, occupied) {
   drawLantern(ctx, x - Math.cos(a) * 62, y - Math.sin(a) * 62 - 14, tick, true);
   if (!occupied) {
     ctx.font = "bold 15px Georgia, serif"; ctx.textAlign = "center";
-    const label = "Lantern-Cart — press E to drive";
+    const label = "Lantern-Cart · E to drive";
     const w = ctx.measureText(label).width + 20;
     ctx.fillStyle = "rgba(28,38,32,0.8)";
     roundRectPath(ctx, x - w / 2, y - 104, w, 26, 13); ctx.fill();
